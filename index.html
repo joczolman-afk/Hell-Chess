@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>지옥체스</title>
+<meta name="claude:search" content="지옥체스는 일반 체스판과 지옥 체스판 두 개를 쓰는 체스 변형 웹게임입니다. 온라인 1대1, 오프라인 2인, AI 대결(별 1~10개), 체스 퍼즐(데일리/랜덤)과 게스트·회원 로그인, 친구 초대를 제공합니다. 어두운 붉은 톤의 보드게임 화면입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f1ea;--fg:#241a16;--card:#fff;--ac:#c0392b;--mut:#7a6a62;--bd:#e0d5ca}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#150d0c;--fg:#f3e8e2;--card:#241615;--ac:#ff5a45;--mut:#a8918a;--bd:#3a2523;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#150d0c;--fg:#f3e8e2;--card:#241615;--ac:#ff5a45;--mut:#a8918a;--bd:#3a2523;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+#app{max-width:980px;margin:0 auto;padding:14px}
+h1{font-size:2rem;margin:.2em 0;color:var(--ac)}h2{margin:.3em 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+button,input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px 12px}
+button{cursor:pointer;background:var(--ac);color:#fff;border:0;font-weight:600}button.g{background:var(--bg);color:var(--fg);border:1px solid var(--bd)}
+.big{padding:22px;font-size:1.1rem;text-align:left}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.mut{color:var(--mut);font-size:.9rem}
+.boards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.bw{flex:1 1 300px;max-width:450px}.bw h3{margin:4px 0;text-align:center}
+.bd{display:grid;width:100%;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:8px;overflow:hidden;border:3px solid #5a3a2a}
+.b1{border-color:#a02012;box-shadow:0 0 22px #ff3b1f66}
+.sq{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;min-width:0;min-height:0;overflow:hidden;container-type:size}
+.b0 .l{background:#f0d9b5}.b0 .d{background:#b58863}.b1 .l{background:#7a3030}.b1 .d{background:#3a1212}
+.sel{outline:3px solid #ffd54a;outline-offset:-3px}.mv::after{content:"";width:28%;height:28%;border-radius:50%;background:#2ecc7199}.cap{box-shadow:inset 0 0 0 4px #e74c3caa}
+.pc{font-size:68cqmin;line-height:1}.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}.pc.b{color:#161616;text-shadow:0 0 2px #fff8}
+.st{font-weight:700;text-align:center;margin:8px 0;min-height:1.5em}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;z-index:9;display:none;max-width:90vw}
+.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:8;padding:14px}.ov .card{max-width:520px;max-height:85vh;overflow:auto}
+</style></head><body><div id="app"></div><div id="toast"></div>
+<script>window.dbP=new Promise(r=>{window.__r=r})</script>
+<script>
+const V={P:1,N:3,B:3,R:5,Q:9,K:0},GL={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'},opp=c=>c=='w'?'b':'w',mk=(t,c)=>({t,c,m:false});
+const ND=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],KD=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function init(o){const b=[Array(64).fill(null),Array(64).fill(null)],k='RNBQKBNR';for(let f=0;f<8;f++){b[0][f]=mk(k[f],'b');b[0][8+f]=mk('P','b');b[0][48+f]=mk('P','w');b[0][56+f]=mk(k[f],'w')}return{b,t:'w',o,ep:[null,null],over:null}}
+function att(B,sq,by){const r=sq>>3,f=sq&7,at=(R,F)=>R>=0&&R<8&&F>=0&&F<8?B[R*8+F]:null,d=by=='w'?1:-1;let p;
+for(const x of[-1,1]){p=at(r+d,f+x);if(p&&p.c==by&&p.t=='P')return true}
+for(const[a,b]of ND){p=at(r+a,f+b);if(p&&p.c==by&&p.t=='N')return true}
+for(const[a,b]of KD){p=at(r+a,f+b);if(p&&p.c==by&&p.t=='K')return true;let R=r+a,F=f+b;while(R>=0&&R<8&&F>=0&&F<8){p=B[R*8+F];if(p){if(p.c==by&&(p.t=='Q'||(p.t=='R'&&(!a||!b))||(p.t=='B'&&a&&b)))return true;break}R+=a;F+=b}}
+return false}
+function gen(S,bi,c){const B=S.b[bi],out=[],hell=bi==1,o=S.o,ok=t=>{const q=B[t];return !q||(hell?q.t!='K':q.c!=c)};
+for(let i=0;i<64;i++){const p=B[i];if(!p||p.c!=c)continue;const r=i>>3,f=i&7,add=(t,x)=>out.push({bi,f:i,t,...x});
+if(p.t=='P'){const d=c=='w'?-1:1,sr=c=='w'?6:1,pr=c=='w'?0:7,R=r+d;if(R<0||R>7)continue;
+const push=(t,x)=>{if(t>>3==pr)for(const q of'QRBN')add(t,{...x,pr:q});else add(t,x)},one=R*8+f;
+if(!B[one]){push(one);if(r==sr&&(!hell||o.dbl)&&!B[one+d*8])add(one+d*8,{dp:1})}
+for(const x of[-1,1]){const nf=f+x;if(nf<0||nf>7)continue;const t=R*8+nf;
+if(B[t]){if(ok(t))push(t)}else if(S.ep[bi]===t&&(!hell||o.ep)){const v=r*8+nf;if(B[v]&&B[v].t=='P'&&B[v].c!=c)add(t,{ep:v})}}}
+else if(p.t=='N'||p.t=='K'){for(const[a,b]of p.t=='N'?ND:KD){const R=r+a,F=f+b;if(R<0||R>7||F<0||F>7)continue;if(ok(R*8+F))add(R*8+F)}
+if(p.t=='K'&&!p.m&&r==(c=='w'?7:0)&&f==4&&(!hell||o.cas)&&!att(B,i,opp(c)))
+for(const[rf,rt,kt,pa]of[[r*8+7,r*8+5,r*8+6,[5,6]],[r*8,r*8+3,r*8+2,[1,2,3]]]){const k=B[rf];if(k&&k.t=='R'&&k.c==c&&!k.m&&pa.every(x=>!B[r*8+x])&&!att(B,rt,opp(c))&&!att(B,kt,opp(c)))add(kt,{rf,rt})}}
+else{const ds=p.t=='R'?KD.slice(0,4):p.t=='B'?KD.slice(4):KD;for(const[a,b]of ds){let R=r+a,F=f+b;while(R>=0&&R<8&&F>=0&&F<8){const t=R*8+F;if(ok(t))add(t);if(B[t])break;R+=a;F+=b}}}}
+return out}
+function ap(S,m){const b=[S.b[0].slice(),S.b[1].slice()],B=b[m.bi],p=B[m.f],cs=m.ep!=null?m.ep:m.t,cap=B[cs];
+B[m.f]=null;if(m.ep!=null)B[m.ep]=null;B[m.t]={...p,t:m.pr||p.t,m:true};
+if(m.rf!=null){B[m.rt]={...B[m.rf],m:true};B[m.rf]=null}
+const ep=[null,null];if(m.dp)ep[m.bi]=(m.f+m.t)/2;if(cap&&m.bi==0)b[1][cs]=cap;
+return{b,t:S.t,o:S.o,ep,over:null,fell:cap&&cap.t=='K'&&m.bi==0?cap.c:undefined}}
+const kpos=(S,bi,c)=>S.b[bi].findIndex(p=>p&&p.t=='K'&&p.c==c);
+const inChk=(S,bi,c)=>{const i=kpos(S,bi,c);return i>=0&&att(S.b[bi],i,opp(c))};
+const safe=(S,c)=>!inChk(S,1,c);
+function legal(S,c){const o=[];for(const bi of[0,1])for(const m of gen(S,bi,c))if(safe(ap(S,m),c))o.push(m);return o}
+function fin(n){const c=n.t;let L=legal(n,c);const k=kpos(n,0,c);
+
+if(!L.length)n.over=inChk(n,1,c)?{w:opp(c)}:{w:null};n.L=L;return n}
+const gl=S=>S.L||(S.L=legal(S,S.t));
+function step(S,m){const n=ap(S,m);n.t=opp(S.t);return fin(n)}
+const ser=S=>JSON.stringify(S,(k,v)=>k=='L'?undefined:v);
+function ev(S){let s=0;for(let bi=0;bi<2;bi++)for(const p of S.b[bi])if(p)s+=(p.c=='w'?1:-1)*V[p.t]*(bi?.35:1);
+if(kpos(S,1,'w')>=0)s-=4;if(kpos(S,1,'b')>=0)s+=4;return s}
+let TL,abort;const sc=(S,m)=>{const q=S.b[m.bi][m.t];return(q?V[q.t]+1:0)+(m.pr?8:0)};
+const order=(L,S)=>L.slice().sort((a,b)=>sc(S,b)-sc(S,a));
+function nm(S,d,a,b){if(S.over){const w=S.over.w;return w==null?0:w==S.t?1e5+d:-1e5-d}
+if(d==0)return(S.t=='w'?1:-1)*ev(S);if(Date.now()>TL){abort=1;return 0}
+let best=-1e9;for(const m of order(gl(S),S)){const v=-nm(step(S,m),d-1,-b,-a);if(abort)return 0;if(v>best)best=v;if(best>a)a=best;if(a>=b)break}return best}
+function aiMove(S,lv){const L=gl(S),rnd=a=>a[Math.random()*a.length|0];if(lv==1)return rnd(L);
+if(lv==2){const c=L.filter(m=>S.b[m.bi][m.t]);return c.length&&Math.random()<.5?rnd(c):rnd(L)}
+const dep=[0,0,0,1,1,2,2,3,3,4,5][lv];TL=Date.now()+(lv<7?900:lv<9?2200:lv==9?3500:5500);let best=null;
+for(let d=1;d<=dep;d++){abort=0;let bm=null,bv=-1e9;for(const m of order(L,S)){const v=-nm(step(S,m),d-1,-1e9,1e9)+Math.random()*(10-lv)*.25;if(abort)break;if(v>bv){bv=v;bm=m}}
+if(abort)break;best=bm;if(bv>9e4)break}return best||rnd(L)}
+/* puzzles */
+function mulb(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genPuz(seed){const R=mulb(seed),o={dbl:0,ep:0,cas:0};
+for(let n=0;n<6000;n++){const S=init(o);S.b[0].fill(null);const H=S.b[1],N=S.b[0];
+const pl=(B,t,c)=>{let i;do i=R()*64|0;while(B[i]||(t=='P'&&(i<8||i>55)));B[i]=mk(t,c)};
+pl(H,'K','b');pl(H,'K','w');pl(H,'Q','w');if(R()<.7)pl(H,'R','w');if(R()<.4)pl(H,'B','w');
+for(let k=R()*3|0;k>0;k--)pl(H,'NPPB'[R()*4|0],'b');
+for(let k=0;k<3;k++){pl(N,'NBRPQ'[R()*5|0],'w');pl(N,'NBRPQ'[R()*5|0],'b')}
+if(!safe(S,'b')||!safe(S,'w'))continue;
+const w=legal(S,'w').filter(m=>step(S,m).over?.w=='w');if(w.length&&w.length<3)return S}
+return init(o)}
+/* app */
+let db=null,U=null,G=null,dbWait=true;const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),opp2=opp;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',2600)}
+async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hc|'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const uid=()=>{let i=ls.get('hc_id');if(!i){i=Math.random().toString(36).slice(2,12);ls.set('hc_id',i)}return i};
+let inv=null,unInv=null;
+function leave(){if(G&&G.unsub&&typeof G.unsub=='function')G.unsub();G=null}
+function saveU(){if(!U)return;if(U.guest)ls.set('hc_g',{name:U.name,dp:U.dp,rp:U.rp});else if(db)db.doc('users/'+U.nick).update({dp:U.dp,rp:U.rp,fr:U.fr}).catch(()=>{})}
+function setUser(u){U=u;if(db&&u.nick&&!u.guest){try{unInv=db.doc('invites/'+u.nick).onSnapshot(s=>{inv=s.exists&&Date.now()-s.data().t<6e5?s.data():null;if(!G&&U)home()})}catch(e){}}home()}
+const optsForm=c=>`<div class="card"><b>규칙 설정</b> <span class="mut">(방장 선택 · 폰 승급은 항상 적용)</span>
+<div class="row"><label><input type="checkbox" id="o-dbl" checked> 지옥판 폰 첫 2칸 이동</label><label><input type="checkbox" id="o-ep" checked> 지옥판 앙파상</label><label><input type="checkbox" id="o-cas" checked> 지옥판 캐슬링</label></div>
+${c?`<div class="row">색상: <select id="o-col"><option value="w">백</option><option value="b">흑</option><option value="r">랜덤</option></select></div>`:''}</div>`;
+const readO=()=>({dbl:$('#o-dbl').checked,ep:$('#o-ep').checked,cas:$('#o-cas').checked});
+const readC=()=>{const v=$('#o-col').value;return v=='r'?(Math.random()<.5?'w':'b'):v};
+function login(){app.innerHTML=`<h1>🔥 지옥체스</h1><p class="mut">두 개의 판, 하나의 승리 조건. 지옥판에서 킹을 체크메이트하세요.</p>
+<div class="grid"><div class="card"><h2>게스트</h2><p class="mut">이름만 정하면 바로 플레이</p><div class="row"><input id="gn" placeholder="이름" maxlength="12"><button data-a="guest">시작</button></div></div>
+<div class="card"><h2>회원</h2>${db?'':`<p class="mut">${dbWait?'서버 연결 중…':'서버(Firebase) 설정이 아직 안 되어 있어요. 게스트로는 플레이할 수 있어요.'}</p>`}
+<div class="row"><input id="ln" placeholder="닉네임" maxlength="12"><input id="lp" type="password" placeholder="비밀번호"></div><div class="row"><button data-a="login">로그인</button><button class="g" data-a="signup">회원가입</button></div></div></div>`}
+function home(){leave();app.innerHTML=`<div class="row"><h1 style="flex:1">🔥 지옥체스</h1><span class="mut">${esc(U.name||U.nick)}${U.guest?' (게스트)':''}</span><button class="g" data-a="rules">룰북</button>${U.guest?'':'<button class="g" data-a="profile">프로필</button>'}<button class="g" data-a="logout">로그아웃</button></div>
+${inv?`<div class="card">📨 <b>${esc(inv.from)}</b> 님이 방에 초대했어요 <button data-a="acc">수락</button></div>`:''}
+<div class="grid"><button class="big" data-a="m-on">🌐 온라인 배틀<br><small>1대1 방 만들기/참가</small></button><button class="big" data-a="m-off">👥 오프라인 배틀<br><small>한 기기에서 둘이서</small></button><button class="big" data-a="m-ai">🤖 AI와 배틀<br><small>★1 ~ ★10</small></button><button class="big" data-a="m-puz">🧩 체스 퍼즐<br><small>데일리 / 랜덤</small></button></div>`}
+function rules(){const d=document.createElement('div');d.className='ov';d.innerHTML=`<div class="card"><h2>지옥체스 룰북</h2><ol>
+<li>기본은 일반 체스입니다. 일반판에서 시작하고, 한 턴에 일반판·지옥판 중 <b>기물 하나만</b> 움직입니다.</li>
+<li>일반판에서 잡힌 기물은 사라지지 않고 <b>같은 칸의 지옥판</b>으로 떨어집니다. 그 칸에 지옥판 기물이 있으면 그 기물이 죽고 대신 들어갑니다.</li>
+<li>지옥판에서 잡힌 기물은 완전히 사라집니다. 지옥판에서는 <b>내 기물도 잡을 수 있습니다</b>(킹 제외).</li>
+<li>두 판 사이는 죽기 전에는 이동 불가. 지옥판 기물은 일반판에 영향을 줄 수 없습니다.</li>
+<li>일반판에는 체크메이트가 없고, 킹도 <b>직접 잡히면</b> 지옥판으로 떨어집니다. 지옥판에서 킹이 체크를 받으면 지옥판 기물로 해결해야 합니다.</li>
+<li>폰이 끝줄에 닿으면 퀸·룩·비숍·나이트로 승급(두 판 모두 항상 적용).</li>
+<li><b>승리: 지옥판에서 킹이 체크메이트</b>. 킹이 체크 중이면 그 킹이 있는 판에서 해결해야 합니다.</li>
+<li>방장 옵션: 지옥판 폰 2칸 첫 이동, 앙파상, 캐슬링 켜기/끄기, 색상 선택(백/흑/랜덤).</li></ol><button data-a="x">닫기</button></div>`;document.body.appendChild(d)}
+function setup(mode){const t={off:'오프라인 배틀',ai:'AI와 배틀',on:'온라인 배틀'}[mode];
+let x=mode=='ai'?`<div class="card">난이도 <select id="lv">${[...Array(10)].map((_,i)=>`<option value="${i+1}">${'★'.repeat(i+1)}</option>`).join('')}</select><div class="mut">★1 초보 ~ ★10 최강(브라우저에서 계산 가능한 최대 수준)</div></div>`:'';
+if(mode=='on')x=`<div class="card"><b>방 참가</b><div class="row"><input id="rc" placeholder="방 코드" maxlength="5" style="text-transform:uppercase"><button data-a="join">참가</button></div></div><h2>방 만들기</h2>`;
+app.innerHTML=`<div class="row"><button class="g" data-a="home">←</button><h2>${t}</h2></div>${x}${mode=='off'?optsForm(0):optsForm(1)}<button data-a="go-${mode}">${mode=='on'?'방 만들기':'게임 시작'}</button>`}
+function begin(g){leave();G=Object.assign({sel:null,moves:null,flip:false},g);draw()}
+function chkTxt(S){return inChk(S,1,S.t)?' · ⚠ 체크!':''}
+function bh(bi){let h='';for(let k=0;k<64;k++){const i=G.flip?63-k:k,p=G.S.b[bi][i],dk=((i>>3)+(i&7))&1,sel=G.sel&&G.sel.bi==bi&&G.sel.i==i,mv=G.moves&&G.moves.some(m=>m.bi==bi&&m.t==i);
+h+=`<div class="sq ${dk?'d':'l'}${sel?' sel':''}${mv?(p?' cap':' mv'):''}" data-bi="${bi}" data-i="${i}">${p?`<span class="pc ${p.c}">${GL[p.t]}</span>`:''}</div>`}return h}
+function canMove(){const S=G.S;if(S.over)return false;if(G.mode=='off')return true;if(G.mode=='ai')return S.t==G.my&&!G.busy;if(G.mode=='puz')return S.t=='w';return G.room&&G.room.st=='play'&&G.my==S.t}
+function draw(){document.querySelectorAll('.ov').forEach(e=>e.remove());const g=G,S=g.S;let st;
+if(S.over)st=S.over.w?`🏁 ${S.over.w=='w'?'백':'흑'} 승리! (지옥판 체크메이트)`:'🤝 무승부';
+else st=`${S.t=='w'?'⚪ 백':'⚫ 흑'} 차례${chkTxt(S)}${S.fell?` · 👑 ${S.fell=='w'?'백':'흑'} 킹이 지옥으로 추락!`:''}${g.busy?' · 🤖 생각 중…':''}`;
+let ex='';if(g.mode=='on'){const d=g.room;if(!d)ex='연결 중…';else{ex=d.st=='wait'?`<div class="card">상대를 기다리는 중 · 방 코드 <b style="font-size:1.4em;letter-spacing:3px">${g.code}</b> ${friendsInv()}</div>`:'';
+const o=d.host.id==U.id?d.guest:d.host;if(o&&o.nick&&U.nick&&!U.fr.includes(o.nick))ex+=`<div class="row">상대: ${esc(o.nick)} <button data-a="addfr" data-n="${esc(o.nick)}">친구 추가</button></div>`;else if(o)ex+=`<div class="mut">상대: ${esc(o.name)}</div>`}}
+if(g.mode=='puz')ex=`<div class="row"><span>🧩 지옥판에서 <b>한 수</b>로 체크메이트! (${g.daily?'데일리':'랜덤'})</span><button class="g" data-a="hint">힌트</button>${g.daily?'':'<button data-a="m-puz2">다음 퍼즐</button>'}</div>`;
+app.innerHTML=`<div class="row"><button class="g" data-a="home">← 나가기</button>${g.mode=='off'?'<button class="g" data-a="flip">판 뒤집기</button>':''}<button class="g" data-a="rules">룰북</button></div>${ex}<div class="st">${st}</div>
+<div class="boards"><div class="bw"><h3>🔥 지옥 체스판</h3><div class="bd b1">${bh(1)}</div></div><div class="bw"><h3>일반 체스판</h3><div class="bd b0">${bh(0)}</div></div></div>`;
+if(g.promo){const d=document.createElement('div');d.className='ov';d.innerHTML=`<div class="card"><b>승급할 기물</b><div class="row">${'QRBN'.split('').map(q=>`<button data-a="pr" data-q="${q}" style="font-size:2rem">${GL[q]}</button>`).join('')}</div></div>`;document.body.appendChild(d)}
+if(g.mode=='ai'&&!S.over&&S.t!=g.my&&!g.busy){g.busy=1;setTimeout(()=>{const m=aiMove(g.S,g.lv);g.busy=0;if(G===g){g.S=step(g.S,m);draw()}},80)}}
+function friendsInv(){return U.fr&&U.fr.length?U.fr.map(n=>`<button class="g" data-a="inv" data-n="${esc(n)}">${esc(n)} 초대</button>`).join(' '):''}
+function onTile(bi,i){if(!G||!canMove())return;const S=G.S,p=S.b[bi][i];
+if(G.sel){const ms=G.moves.filter(m=>m.bi==bi&&m.t==i);if(ms.length){if(ms[0].pr){G.promo=ms;return draw()}return play(ms[0])}}
+if(p&&p.c==S.t&&(G.mode!='on'&&G.mode!='ai'||G.my==S.t)){G.sel={bi,i};G.moves=gl(S).filter(m=>m.bi==bi&&m.f==i)}else{G.sel=null;G.moves=null}draw()}
+function play(m){const g=G;g.sel=g.moves=g.promo=null;g.S=step(g.S,m);
+if(g.mode=='on'){g.last=ser(g.S);g.ref.update({s:g.last,t:Date.now()}).catch(()=>toast('전송 실패'))}
+draw();if(g.mode=='puz'){if(g.S.over&&g.S.over.w=='w'){toast('🎉 정답!');if(!g.done){g.done=1;if(g.daily){if(!U.dp.includes(today()))U.dp.push(today())}else U.rp++;saveU()}}
+else setTimeout(()=>{if(G===g){toast('체크메이트가 아니에요. 다시!');g.S=g.start;g.start=JSON.parse(ser(g.start));draw()}},900)}}
+function subRoom(code){G.code=code;G.ref=db.doc('rooms/'+code);const g=G;
+g.unsub=G.ref.onSnapshot(s=>{if(G!==g||!s.exists)return;const d=s.data();g.room=d;g.my=d.host.id==U.id?d.hc:opp(d.hc);g.flip=g.my=='b';if(d.s!==g.last){g.last=d.s;g.S=JSON.parse(d.s)}draw()})}
+async function joinRoom(code){code=code.trim().toUpperCase();const r=db.doc('rooms/'+code);const s=await r.get();if(!s.exists)return toast('없는 방이에요');const d=s.data();
+if(d.host.id!=U.id){if(d.guest&&d.guest.id!=U.id)return toast('이미 가득 찬 방이에요');if(!d.guest)await r.update({guest:{id:U.id,name:U.name||U.nick,nick:U.nick||null},st:'play'})}
+begin({mode:'on'});subRoom(code)}
+function puzzle(daily){let seed;if(daily){seed=[...today()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)}else seed=Math.random()*1e9|0;
+toast('퍼즐 준비 중…');setTimeout(()=>{const S=genPuz(seed);begin({mode:'puz',S,start:JSON.parse(ser(S)),my:'w',daily});},30)}
+const A={
+x(){document.querySelector('.ov')?.remove()},rules,
+async guest(){const n=$('#gn').value.trim();if(!n)return toast('이름을 입력하세요');const g=ls.get('hc_g')||{};setUser({guest:1,name:n,id:uid(),dp:g.dp||[],rp:g.rp||0,fr:[]});ls.set('hc_s',{guest:1,name:n})},
+async login(){if(!db)return toast('회원 기능을 쓸 수 없어요');const n=$('#ln').value.trim().toLowerCase(),p=$('#lp').value;if(!n||!p)return toast('입력해 주세요');
+try{const s=await db.doc('users/'+n).get();const h=await hash(n+p);if(!s.exists||s.data().h!=h)return toast('닉네임 또는 비밀번호가 달라요');ls.set('hc_s',{nick:n,h});memberIn(s.data())}catch(e){toast('로그인 실패')}},
+async signup(){if(!db)return toast('회원 기능을 쓸 수 없어요');const n=$('#ln').value.trim().toLowerCase(),p=$('#lp').value;if(!/^[a-z0-9가-힣_]{2,12}$/.test(n)||p.length<4)return toast('닉네임 2~12자(글자/숫자), 비밀번호 4자 이상');
+try{const s=await db.doc('users/'+n).get();if(s.exists)return toast('이미 있는 닉네임이에요');const d={nick:n,h:await hash(n+p),dp:[],rp:0,fr:[]};await db.doc('users/'+n).set(d);ls.set('hc_s',{nick:n,h:d.h});memberIn(d)}catch(e){toast('가입 실패')}},
+logout(){ls.set('hc_s',null);if(typeof unInv=='function')unInv();U=null;inv=null;leave();login()},
+home,'m-on':()=>setup('on'),'m-off':()=>setup('off'),'m-ai':()=>setup('ai'),'m-puz'(){app.innerHTML=`<div class="row"><button class="g" data-a="home">←</button><h2>체스 퍼즐</h2></div><div class="grid"><button class="big" data-a="pd">📅 데일리 퍼즐<br><small>${U.dp.includes(today())?'오늘 완료 ✅':'매일 00시에 갱신 · 모두 같은 문제'}</small></button><button class="big" data-a="pr2">🎲 랜덤 퍼즐<br><small>무제한</small></button></div>`},
+'m-puz2':()=>puzzle(false),pd:()=>puzzle(true),pr2:()=>puzzle(false),
+'go-off'(){begin({mode:'off',S:init(readO())})},
+'go-ai'(){const c=readC();begin({mode:'ai',S:init(readO()),my:c,lv:+$('#lv').value,flip:c=='b'})},
+async 'go-on'(){if(!db)return toast('온라인은 서버 연결이 필요해요');const o=readO(),hc=readC(),code=[...Array(5)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+const S=init(o);await db.doc('rooms/'+code).set({host:{id:U.id,name:U.name||U.nick,nick:U.nick||null},guest:null,hc,o,s:ser(S),st:'wait',t:Date.now()});begin({mode:'on'});subRoom(code)},
+join(){joinRoom($('#rc').value).catch(()=>toast('참가 실패'))},
+flip(){G.flip=!G.flip;draw()},hint(){toast('지옥판에서 한 수로 체크메이트하세요 (일반판 기물은 도움이 안 돼요)')},
+pr(t){const m=G.promo.find(m=>m.pr==t.dataset.q);document.querySelector('.ov')?.remove();play(m)},
+async addfr(t){const n=t.dataset.n;try{const s=await db.doc('users/'+n).get();if(!s.exists)return;if(!U.fr.includes(n))U.fr.push(n);saveU();const f=s.data().fr||[];if(!f.includes(U.nick))await db.doc('users/'+n).update({fr:[...f,U.nick]});toast('친구 추가 완료');if(G)draw()}catch(e){toast('실패')}},
+async inv(t){try{await db.doc('invites/'+t.dataset.n).set({code:G.code,from:U.nick,t:Date.now()});toast('초대를 보냈어요')}catch(e){toast('실패')}},
+async acc(){const c=inv.code;try{db.doc('invites/'+U.nick).delete()}catch(e){}inv=null;joinRoom(c).catch(()=>toast('참가 실패'))},
+profile(){app.innerHTML=`<div class="row"><button class="g" data-a="home">←</button><h2>프로필 · ${esc(U.nick)}</h2></div><div class="grid"><div class="card">📅 데일리 퍼즐<br><b style="font-size:2rem">${U.dp.length}</b>개</div><div class="card">🎲 랜덤 퍼즐<br><b style="font-size:2rem">${U.rp}</b>개</div></div>
+<div class="card"><b>친구 (${U.fr.length})</b><div class="row">${U.fr.map(n=>`<span class="card" style="margin:0;padding:6px 10px">${esc(n)}</span>`).join('')||'<span class="mut">온라인 배틀에서 만난 회원을 친구로 추가해 보세요.</span>'}</div><div class="row"><input id="fn" placeholder="닉네임으로 추가"><button data-a="addfr2">추가</button></div></div>`},
+addfr2(){const n=$('#fn').value.trim().toLowerCase();if(n&&n!=U.nick)A.addfr({dataset:{n}}).then(()=>A.profile())}};
+function memberIn(d){setUser({nick:d.nick,name:d.nick,id:d.nick,dp:d.dp||[],rp:d.rp||0,fr:d.fr||[]})}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a]){A[t.dataset.a](t);return}const q=e.target.closest('.sq');if(q&&G)onTile(+q.dataset.bi,+q.dataset.i)});
+(async()=>{login();const s=ls.get('hc_s');if(s&&s.guest){const g=ls.get('hc_g')||{};setUser({guest:1,name:s.name,id:uid(),dp:g.dp||[],rp:g.rp||0,fr:[]})}
+try{db=await Promise.race([window.claude?claude.use('db'):window.dbP,new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){db=null}dbWait=false;
+if(!U){if(s&&s.nick&&db){try{const d=await db.doc('users/'+s.nick).get();if(d.exists&&d.data().h==s.h)return memberIn(d.data())}catch(e){}}login()}})();
+</script>
+<script type="module">
+// ▼▼ Firebase 콘솔의 "웹 앱 설정" 값을 여기에 붙여넣으세요 (README 참고) ▼▼
+const cfg={apiKey:"",authDomain:"",projectId:"",appId:""};
+// ▲▲▲▲▲
+try{
+if(!cfg.projectId)throw 0;
+const {initializeApp}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+const F=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+const fs=F.getFirestore(initializeApp(cfg)),sn=s=>({exists:s.exists(),data:()=>s.data()});
+window.__r({doc:p=>{const r=F.doc(fs,p);return{get:async()=>sn(await F.getDoc(r)),set:d=>F.setDoc(r,d),update:d=>F.updateDoc(r,d),delete:()=>F.deleteDoc(r),onSnapshot:cb=>F.onSnapshot(r,s=>cb(sn(s)))}}});
+}catch(e){window.__r(null)}
+</script>
+</body></html>
