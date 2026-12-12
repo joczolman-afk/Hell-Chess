@@ -23,6 +23,7 @@ button{cursor:pointer;background:var(--ac);color:#fff;border:0;font-weight:600}b
 .sel{outline:3px solid #ffd54a;outline-offset:-3px}.mv::after{content:"";width:28%;height:28%;border-radius:50%;background:#2ecc7199}.lm{box-shadow:inset 0 0 0 100px #ffe14daa}.cap{box-shadow:inset 0 0 0 4px #e74c3caa}
 .pc{font-size:var(--pf,26px);line-height:1;pointer-events:none}.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}.pc.b{color:#161616;text-shadow:0 0 2px #fff8}
 .st{font-weight:700;text-align:center;margin:8px 0;min-height:1.5em}
+body::after{content:"v6";position:fixed;right:8px;bottom:4px;font-size:11px;color:var(--mut);pointer-events:none}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;z-index:9;display:none;max-width:90vw}
 .ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:8;padding:14px}.ov .card{max-width:520px;max-height:85vh;overflow:auto}
 </style></head><body><div id="app"></div><div id="toast"></div>
@@ -36,7 +37,7 @@ for(const x of[-1,1]){p=at(r+d,f+x);if(p&&p.c==by&&p.t=='P')return true}
 for(const[a,b]of ND){p=at(r+a,f+b);if(p&&p.c==by&&p.t=='N')return true}
 for(const[a,b]of KD){p=at(r+a,f+b);if(p&&p.c==by&&p.t=='K')return true;let R=r+a,F=f+b;while(R>=0&&R<8&&F>=0&&F<8){p=B[R*8+F];if(p){if(p.c==by&&(p.t=='Q'||(p.t=='R'&&(!a||!b))||(p.t=='B'&&a&&b)))return true;break}R+=a;F+=b}}
 return false}
-function gen(S,bi,c){const B=S.b[bi],out=[],hell=bi==1,o=S.o,ok=t=>{const q=B[t];return !q||(hell?q.t!='K':q.c!=c)};
+function gen(S,bi,c){const B=S.b[bi],out=[],hell=bi==1,o=S.o,ok=t=>{const q=B[t];if(!q)return true;if(q.c==c)return q.t!='K';return hell?q.t!='K':true};
 for(let i=0;i<64;i++){const p=B[i];if(!p||p.c!=c)continue;const r=i>>3,f=i&7,add=(t,x)=>out.push({bi,f:i,t,...x});
 if(p.t=='P'){const d=c=='w'?-1:1,sr=c=='w'?6:1,pr=c=='w'?0:7,R=r+d;if(R<0||R>7)continue;
 const push=(t,x)=>{if(t>>3==pr)for(const q of'QRBN')add(t,{...x,pr:q});else add(t,x)},one=R*8+f;
@@ -113,7 +114,7 @@ ${inv?`<div class="card">📨 <b>${esc(inv.from)}</b> 님이 방에 초대했어
 function rules(){const d=document.createElement('div');d.className='ov';d.innerHTML=`<div class="card"><h2>지옥체스 룰북</h2><ol>
 <li>기본은 일반 체스입니다. 일반판에서 시작하고, 한 턴에 일반판·지옥판 중 <b>기물 하나만</b> 움직입니다.</li>
 <li>일반판에서 잡힌 기물은 사라지지 않고 <b>같은 칸의 지옥판</b>으로 떨어집니다. 그 칸에 지옥판 기물이 있으면 그 기물이 죽고 대신 들어갑니다.</li>
-<li>지옥판에서 잡힌 기물은 완전히 사라집니다. 지옥판에서는 <b>내 기물도 잡을 수 있습니다</b>(킹 제외).</li>
+<li>지옥판에서 잡힌 기물은 완전히 사라집니다. 두 판 모두에서 <b>내 기물도 죽일 수 있습니다</b>(내 킹 제외). 내 기물이 담겨 있는 칸으로 이동하려 하면 죽이기/살리기 선택창이 뜨고, 일반판에서 죽은 내 기물도 지옥판으로 떨어집니다.</li>
 <li>두 판 사이는 죽기 전에는 이동 불가. 지옥판 기물은 일반판에 영향을 줄 수 없습니다.</li>
 <li>일반판에는 체크메이트가 없고, 킹도 <b>직접 잡히면</b> 지옥판으로 떨어집니다. 지옥판에서 킹이 체크를 받으면 지옥판 기물로 해결해야 합니다.</li>
 <li>폰이 끝줄에 닿으면 퀸·룩·비숍·나이트로 승급(두 판 모두 항상 적용).</li>
@@ -137,7 +138,7 @@ if(g.mode=='puz')ex=`<div class="row"><span>🧩 지옥판에서 <b>한 수</b>�
 app.innerHTML=`<div class="row"><button class="g" data-a="home">← 나가기</button>${g.mode=='off'?'<button class="g" data-a="flip">판 뒤집기</button>':''}<button class="g" data-a="rules">룰북</button></div>${ex}<div class="st">${st}</div>
 <div class="boards"><div class="bw"><h3>🔥 지옥 체스판</h3><div class="bd b1">${bh(1)}</div></div><div class="bw"><h3>일반 체스판</h3><div class="bd b0">${bh(0)}</div></div></div>`;scrollTo(0,sy);
 if(g.promo){const d=document.createElement('div');d.className='ov';d.innerHTML=`<div class="card"><b>승급할 기물</b><div class="row">${'QRBN'.split('').map(q=>`<button data-a="pr" data-q="${q}" style="font-size:2rem">${GL[q]}</button>`).join('')}</div></div>`;document.body.appendChild(d)}
-if(g.ask){const d=document.createElement('div');d.className='ov';d.innerHTML='<div class="card"><b>아군 기물이에요</b><div class="row"><button data-a="kill">💀 아군 잡기</button><button class="g" data-a="swap">🔄 이 기물로 선택 변경</button></div></div>';document.body.appendChild(d)}
+if(g.ask){const d=document.createElement('div');d.className='ov';d.innerHTML='<div class="card"><b>내 기물이에요. 어떻게 할까요?</b><div class="row"><button data-a="kill">💀 죽이기</button><button class="g" data-a="swap">🙂 살리기 (이 기물 선택)</button></div></div>';document.body.appendChild(d)}
 if(g.mode=='ai'&&!S.over&&S.t!=g.my&&!g.busy){g.busy=1;setTimeout(()=>{const m=aiMove(g.S,g.lv);g.busy=0;if(G===g){g.S=step(g.S,m);draw()}},80)}}
 function friendsInv(){return U.fr&&U.fr.length?U.fr.map(n=>`<button class="g" data-a="inv" data-n="${esc(n)}">${esc(n)} 초대</button>`).join(' '):''}
 function onTile(bi,i){if(!G||!canMove())return;const S=G.S,p=S.b[bi][i];
