@@ -15,13 +15,13 @@ h1{font-size:2rem;margin:.2em 0;color:var(--ac)}h2{margin:.3em 0}
 button,input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px 12px}
 button{cursor:pointer;background:var(--ac);color:#fff;border:0;font-weight:600}button.g{background:var(--bg);color:var(--fg);border:1px solid var(--bd)}
 .big{padding:22px;font-size:1.1rem;text-align:left}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.mut{color:var(--mut);font-size:.9rem}
-.boards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.bw{flex:1 1 300px;max-width:450px}.bw h3{margin:4px 0;text-align:center}
-.bd{display:grid;width:100%;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:8px;overflow:hidden;border:3px solid #5a3a2a}
+.boards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.bw{flex:0 0 auto}.bw h3{margin:4px 0;text-align:center}
+.bd{display:grid;width:var(--bs,340px);height:var(--bs,340px);grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden;border:3px solid #5a3a2a}
 .b1{border-color:#a02012;box-shadow:0 0 22px #ff3b1f66}
-.sq{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;min-width:0;min-height:0;overflow:hidden;container-type:size}
+.sq{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;min-width:0;min-height:0;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .b0 .l{background:#f0d9b5}.b0 .d{background:#b58863}.b1 .l{background:#7a3030}.b1 .d{background:#3a1212}
-.sel{outline:3px solid #ffd54a;outline-offset:-3px}.mv::after{content:"";width:28%;height:28%;border-radius:50%;background:#2ecc7199}.cap{box-shadow:inset 0 0 0 4px #e74c3caa}
-.pc{font-size:68cqmin;line-height:1}.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}.pc.b{color:#161616;text-shadow:0 0 2px #fff8}
+.sel{outline:3px solid #ffd54a;outline-offset:-3px}.mv::after{content:"";width:28%;height:28%;border-radius:50%;background:#2ecc7199}.lm{box-shadow:inset 0 0 0 100px #ffe14daa}.cap{box-shadow:inset 0 0 0 4px #e74c3caa}
+.pc{font-size:var(--pf,26px);line-height:1;pointer-events:none}.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}.pc.b{color:#161616;text-shadow:0 0 2px #fff8}
 .st{font-weight:700;text-align:center;margin:8px 0;min-height:1.5em}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:20px;z-index:9;display:none;max-width:90vw}
 .ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:8;padding:14px}.ov .card{max-width:520px;max-height:85vh;overflow:auto}
@@ -52,7 +52,7 @@ function ap(S,m){const b=[S.b[0].slice(),S.b[1].slice()],B=b[m.bi],p=B[m.f],cs=m
 B[m.f]=null;if(m.ep!=null)B[m.ep]=null;B[m.t]={...p,t:m.pr||p.t,m:true};
 if(m.rf!=null){B[m.rt]={...B[m.rf],m:true};B[m.rf]=null}
 const ep=[null,null];if(m.dp)ep[m.bi]=(m.f+m.t)/2;if(cap&&m.bi==0)b[1][cs]=cap;
-return{b,t:S.t,o:S.o,ep,over:null,fell:cap&&cap.t=='K'&&m.bi==0?cap.c:undefined}}
+return{b,t:S.t,o:S.o,ep,over:null,fell:cap&&cap.t=='K'&&m.bi==0?cap.c:undefined,lm:[m.bi,m.f,m.t]}}
 const kpos=(S,bi,c)=>S.b[bi].findIndex(p=>p&&p.t=='K'&&p.c==c);
 const inChk=(S,bi,c)=>{const i=kpos(S,bi,c);return i>=0&&att(S.b[bi],i,opp(c))};
 const safe=(S,c)=>!inChk(S,1,c);
@@ -123,24 +123,25 @@ function setup(mode){const t={off:'오프라인 배틀',ai:'AI와 배틀',on:'�
 let x=mode=='ai'?`<div class="card">난이도 <select id="lv">${[...Array(10)].map((_,i)=>`<option value="${i+1}">${'★'.repeat(i+1)}</option>`).join('')}</select><div class="mut">★1 초보 ~ ★10 최강(브라우저에서 계산 가능한 최대 수준)</div></div>`:'';
 if(mode=='on')x=`<div class="card"><b>방 참가</b><div class="row"><input id="rc" placeholder="방 코드" maxlength="5" style="text-transform:uppercase"><button data-a="join">참가</button></div></div><h2>방 만들기</h2>`;
 app.innerHTML=`<div class="row"><button class="g" data-a="home">←</button><h2>${t}</h2></div>${x}${mode=='off'?optsForm(0):optsForm(1)}<button data-a="go-${mode}">${mode=='on'?'방 만들기':'게임 시작'}</button>`}
-function begin(g){leave();G=Object.assign({sel:null,moves:null,flip:false},g);draw()}
+function begin(g){leave();G=Object.assign({sel:null,moves:null,flip:false,S:init({dbl:0,ep:0,cas:0})},g);draw()}
 function chkTxt(S){return inChk(S,1,S.t)?' · ⚠ 체크!':''}
 function bh(bi){let h='';for(let k=0;k<64;k++){const i=G.flip?63-k:k,p=G.S.b[bi][i],dk=((i>>3)+(i&7))&1,sel=G.sel&&G.sel.bi==bi&&G.sel.i==i,mv=G.moves&&G.moves.some(m=>m.bi==bi&&m.t==i);
-h+=`<div class="sq ${dk?'d':'l'}${sel?' sel':''}${mv?(p?' cap':' mv'):''}" data-bi="${bi}" data-i="${i}">${p?`<span class="pc ${p.c}">${GL[p.t]}</span>`:''}</div>`}return h}
+h+=`<div class="sq ${dk?'d':'l'}${sel?' sel':''}${G.S.lm&&G.S.lm[0]==bi&&(G.S.lm[1]==i||G.S.lm[2]==i)?' lm':''}${mv?(p?' cap':' mv'):''}" data-bi="${bi}" data-i="${i}" onclick="T(${bi},${i})">${p?`<span class="pc ${p.c}">${GL[p.t]}</span>`:''}</div>`}return h}
 function canMove(){const S=G.S;if(S.over)return false;if(G.mode=='off')return true;if(G.mode=='ai')return S.t==G.my&&!G.busy;if(G.mode=='puz')return S.t=='w';return G.room&&G.room.st=='play'&&G.my==S.t}
-function draw(){document.querySelectorAll('.ov').forEach(e=>e.remove());const g=G,S=g.S;let st;
+function draw(){const sy=window.scrollY;document.querySelectorAll('.ov').forEach(e=>e.remove());const g=G,S=g.S;let st;
 if(S.over)st=S.over.w?`🏁 ${S.over.w=='w'?'백':'흑'} 승리! (지옥판 체크메이트)`:'🤝 무승부';
 else st=`${S.t=='w'?'⚪ 백':'⚫ 흑'} 차례${chkTxt(S)}${S.fell?` · 👑 ${S.fell=='w'?'백':'흑'} 킹이 지옥으로 추락!`:''}${g.busy?' · 🤖 생각 중…':''}`;
 let ex='';if(g.mode=='on'){const d=g.room;if(!d)ex='연결 중…';else{ex=d.st=='wait'?`<div class="card">상대를 기다리는 중 · 방 코드 <b style="font-size:1.4em;letter-spacing:3px">${g.code}</b> ${friendsInv()}</div>`:'';
 const o=d.host.id==U.id?d.guest:d.host;if(o&&o.nick&&U.nick&&!U.fr.includes(o.nick))ex+=`<div class="row">상대: ${esc(o.nick)} <button data-a="addfr" data-n="${esc(o.nick)}">친구 추가</button></div>`;else if(o)ex+=`<div class="mut">상대: ${esc(o.name)}</div>`}}
 if(g.mode=='puz')ex=`<div class="row"><span>🧩 지옥판에서 <b>한 수</b>로 체크메이트! (${g.daily?'데일리':'랜덤'})</span><button class="g" data-a="hint">힌트</button>${g.daily?'':'<button data-a="m-puz2">다음 퍼즐</button>'}</div>`;
 app.innerHTML=`<div class="row"><button class="g" data-a="home">← 나가기</button>${g.mode=='off'?'<button class="g" data-a="flip">판 뒤집기</button>':''}<button class="g" data-a="rules">룰북</button></div>${ex}<div class="st">${st}</div>
-<div class="boards"><div class="bw"><h3>🔥 지옥 체스판</h3><div class="bd b1">${bh(1)}</div></div><div class="bw"><h3>일반 체스판</h3><div class="bd b0">${bh(0)}</div></div></div>`;
+<div class="boards"><div class="bw"><h3>🔥 지옥 체스판</h3><div class="bd b1">${bh(1)}</div></div><div class="bw"><h3>일반 체스판</h3><div class="bd b0">${bh(0)}</div></div></div>`;scrollTo(0,sy);
 if(g.promo){const d=document.createElement('div');d.className='ov';d.innerHTML=`<div class="card"><b>승급할 기물</b><div class="row">${'QRBN'.split('').map(q=>`<button data-a="pr" data-q="${q}" style="font-size:2rem">${GL[q]}</button>`).join('')}</div></div>`;document.body.appendChild(d)}
+if(g.ask){const d=document.createElement('div');d.className='ov';d.innerHTML='<div class="card"><b>아군 기물이에요</b><div class="row"><button data-a="kill">💀 아군 잡기</button><button class="g" data-a="swap">🔄 이 기물로 선택 변경</button></div></div>';document.body.appendChild(d)}
 if(g.mode=='ai'&&!S.over&&S.t!=g.my&&!g.busy){g.busy=1;setTimeout(()=>{const m=aiMove(g.S,g.lv);g.busy=0;if(G===g){g.S=step(g.S,m);draw()}},80)}}
 function friendsInv(){return U.fr&&U.fr.length?U.fr.map(n=>`<button class="g" data-a="inv" data-n="${esc(n)}">${esc(n)} 초대</button>`).join(' '):''}
 function onTile(bi,i){if(!G||!canMove())return;const S=G.S,p=S.b[bi][i];
-if(G.sel){const ms=G.moves.filter(m=>m.bi==bi&&m.t==i);if(ms.length){if(ms[0].pr){G.promo=ms;return draw()}return play(ms[0])}}
+if(G.sel){const ms=G.moves.filter(m=>m.bi==bi&&m.t==i);if(ms.length){if(p&&p.c==S.t){G.ask={ms,bi,i};return draw()}if(ms[0].pr){G.promo=ms;return draw()}return play(ms[0])}}
 if(p&&p.c==S.t&&(G.mode!='on'&&G.mode!='ai'||G.my==S.t)){G.sel={bi,i};G.moves=gl(S).filter(m=>m.bi==bi&&m.f==i)}else{G.sel=null;G.moves=null}draw()}
 function play(m){const g=G;g.sel=g.moves=g.promo=null;g.S=step(g.S,m);
 if(g.mode=='on'){g.last=ser(g.S);g.ref.update({s:g.last,t:Date.now()}).catch(()=>toast('전송 실패'))}
@@ -155,6 +156,8 @@ function puzzle(daily){let seed;if(daily){seed=[...today()].reduce((a,c)=>a*31+c
 toast('퍼즐 준비 중…');setTimeout(()=>{const S=genPuz(seed);begin({mode:'puz',S,start:JSON.parse(ser(S)),my:'w',daily});},30)}
 const A={
 x(){document.querySelector('.ov')?.remove()},rules,
+kill(){const a=G.ask;G.ask=null;document.querySelector('.ov')?.remove();if(a.ms[0].pr){G.promo=a.ms;return draw()}play(a.ms[0])},
+swap(){const a=G.ask;G.ask=null;G.sel={bi:a.bi,i:a.i};G.moves=gl(G.S).filter(m=>m.bi==a.bi&&m.f==a.i);draw()},
 async guest(){const n=$('#gn').value.trim();if(!n)return toast('이름을 입력하세요');const g=ls.get('hc_g')||{};setUser({guest:1,name:n,id:uid(),dp:g.dp||[],rp:g.rp||0,fr:[]});ls.set('hc_s',{guest:1,name:n})},
 async login(){if(!db)return toast('회원 기능을 쓸 수 없어요');const n=$('#ln').value.trim().toLowerCase(),p=$('#lp').value;if(!n||!p)return toast('입력해 주세요');
 try{const s=await db.doc('users/'+n).get();const h=await hash(n+p);if(!s.exists||s.data().h!=h)return toast('닉네임 또는 비밀번호가 달라요');ls.set('hc_s',{nick:n,h});memberIn(s.data())}catch(e){toast('로그인 실패')}},
@@ -177,7 +180,11 @@ profile(){app.innerHTML=`<div class="row"><button class="g" data-a="home">←</b
 <div class="card"><b>친구 (${U.fr.length})</b><div class="row">${U.fr.map(n=>`<span class="card" style="margin:0;padding:6px 10px">${esc(n)}</span>`).join('')||'<span class="mut">온라인 배틀에서 만난 회원을 친구로 추가해 보세요.</span>'}</div><div class="row"><input id="fn" placeholder="닉네임으로 추가"><button data-a="addfr2">추가</button></div></div>`},
 addfr2(){const n=$('#fn').value.trim().toLowerCase();if(n&&n!=U.nick)A.addfr({dataset:{n}}).then(()=>A.profile())}};
 function memberIn(d){setUser({nick:d.nick,name:d.nick,id:d.nick,dp:d.dp||[],rp:d.rp||0,fr:d.fr||[]})}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a]){A[t.dataset.a](t);return}const q=e.target.closest('.sq');if(q&&G)onTile(+q.dataset.bi,+q.dataset.i)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a]){A[t.dataset.a](t);return}});
+function T(bi,i){if(G)onTile(bi,i)}
+function fit(){const W=Math.min(innerWidth||360,980)-28,s=W>=900?Math.floor((W-20)/2):Math.min(W,460),r=document.documentElement.style;r.setProperty('--bs',s+'px');r.setProperty('--pf',Math.floor(s/8*.74)+'px')}
+addEventListener('resize',fit);fit();
+addEventListener('error',e=>{let d=document.getElementById('eb');if(!d){d=document.createElement('div');d.id='eb';d.style.cssText='position:fixed;top:0;left:0;right:0;background:#b00;color:#fff;padding:6px 10px;font-size:12px;z-index:99';document.body.appendChild(d)}d.textContent='오류: '+e.message});
 (async()=>{login();const s=ls.get('hc_s');if(s&&s.guest){const g=ls.get('hc_g')||{};setUser({guest:1,name:s.name,id:uid(),dp:g.dp||[],rp:g.rp||0,fr:[]})}
 try{db=await Promise.race([window.claude?claude.use('db'):window.dbP,new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){db=null}dbWait=false;
 if(!U){if(s&&s.nick&&db){try{const d=await db.doc('users/'+s.nick).get();if(d.exists&&d.data().h==s.h)return memberIn(d.data())}catch(e){}}login()}})();
